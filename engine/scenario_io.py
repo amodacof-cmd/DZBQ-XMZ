@@ -40,7 +40,7 @@ if sys.platform == "win32" and hasattr(sys.stdout, "reconfigure"):
     sys.stderr.reconfigure(encoding="utf-8")
 
 # 底层基础类型（无外部依赖）
-from engine.core_types import TerrainRegistry, HexMap, Unit, Orientation, _parse_hex_key
+from engine.core_types import Team, TerrainRegistry, HexMap, Unit, Orientation, _parse_hex_key
 # 战斗核心模块（仅依赖 core_types）
 from engine.combat import GameState, VictoryCondition, CRTData
 
@@ -225,10 +225,6 @@ def apply_runtime_to_unit(unit: Unit, runtime: Dict[str, Any]) -> Unit:
             label = mod_entry.get("label", "unknown")
             unit.modifiers.append((label, 0.0))
     return unit
-
-
-# 迟到导入 —— 避免 core_types 循环依赖（此处 Team 仅用于类型转换）
-from engine.core_types import Team
 
 
 # ============================================================================

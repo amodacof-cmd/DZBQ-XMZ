@@ -22,7 +22,6 @@
 
 from __future__ import annotations
 
-import os
 import sys
 from typing import Dict, List, Tuple, Optional, Any, Callable
 
@@ -38,7 +37,7 @@ from engine.core_types import (
 )
 # ---- 战斗与流程核心 ----
 from engine.combat import (
-    CRTData, CRT_COLUMNS, create_default_crt, snap_ratio_to_crt_column,
+    CRTData, create_default_crt,
     VictoryCondition, GameState, CombatResult, Adjudicator
 )
 # ---- 剧本 IO ----
