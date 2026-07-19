@@ -448,6 +448,16 @@ body {
     color: #a05050;
 }
 
+/* 当前已加载的剧本项 —— 琥珀色高亮 */
+.save-item.save-item-current {
+    border-color: var(--amber);
+    background: rgba(212, 168, 67, 0.08);
+}
+
+.save-item.save-item-current .save-name {
+    color: var(--amber);
+}
+
 .save-empty {
     text-align: center;
     color: var(--text-dim);

@@ -447,7 +447,11 @@ class GameSession:
 
     # ── 切换剧本（游戏端选剧本功能）─────────────────────────────────────────
     def action_switch_scenario(self, filename: str) -> Dict[str, Any]:
-        """POST /api/switch-scenario —— 加载另一个 .wqs 初设，重置引擎。"""
+        """POST /api/switch-scenario —— 加载另一个 .wqs 初设，重置引擎。
+
+        使用 load_auto 自动分派，兼容 wqs_scenario（初设模板）
+        与 wqs_legacy（旧版混合格式）两种 .wqs 文件。
+        """
         safe_name = GameSession._sanitize_scenario_name(filename)
         fpath = os.path.join(self.SCENARIOS_DIR, safe_name)
         if not os.path.realpath(fpath).startswith(
@@ -458,15 +462,17 @@ class GameSession:
                     "message": f"初设文件不存在: {safe_name}"}
         try:
             new_engine = WargameEngine()
-            new_engine.load_scenario_template(fpath)
+            # 用 load_auto 自动识别格式（初设模板 / 旧版混合），
+            # 避免旧版 battle_snapshot.wqs 等文件因 file_type 不匹配而加载失败
+            new_engine.load_scenario(fpath, scenario_dir=self.SCENARIOS_DIR)
             self.engine = new_engine
             self.current_scenario_ref = safe_name
             self.current_scenario_id = getattr(
-                new_engine, "current_scenario_id", "")
+                new_engine, "current_scenario_id", "") or ""
             self.log.clear()
             self.log.append(
                 f"[剧本切换] 已加载: {safe_name}"
-                f" (ID: {self.current_scenario_id})")
+                f" (ID: {self.current_scenario_id or '(旧版无ID)'})")
             return {
                 "success": True,
                 "message": f"已切换剧本: {safe_name}",

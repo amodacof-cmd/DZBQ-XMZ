@@ -9,6 +9,9 @@ const SIZE     = 34;
 const SQRT3    = Math.sqrt(3);
 const SQRT3_2  = SQRT3 / 2;
 
+// getElementById 简写
+function $(id) { return document.getElementById(id); }
+
 // 交错列邻接方向（奇偶列分别定义，offset坐标下不变）
 const DIRS_EVEN = [[+1,0],[+1,-1],[0,-1],[-1,-1],[-1,0],[0,+1]];
 const DIRS_ODD  = [[+1,+1],[+1,0],[0,-1],[-1,0],[-1,+1],[0,+1]];
@@ -1038,8 +1041,93 @@ async function apiSwitchScenario(filename) {
 }
 
 // ── 选剧本（游戏端切换 .wqs 初设）─────────────────────────────────────────
-function openScenarioModal() {
-    $('file-scenario').click();
+// 战前读取剧本：从服务器列出所有可用 .wqs 初设，点击即加载；
+// 同时保留"上传本地剧本"入口。
+async function openScenarioModal() {
+    if (connectionState !== CS.ACTIVE) {
+        openModal('📜 选剧本', '<div class="save-empty">⚠ 引擎未连接，无法读取剧本列表</div>');
+        return;
+    }
+    openModal('📜 选剧本', '<div class="save-empty">正在读取剧本列表……</div>');
+    let data;
+    try {
+        const res = await fetch(API + '/api/scenarios');
+        data = await res.json();
+    } catch (e) {
+        openModal('📜 选剧本', `<div class="save-empty">✗ 读取剧本列表失败：${e.message}</div>`);
+        return;
+    }
+    if (!data.success) {
+        openModal('📜 选剧本', `<div class="save-empty">✗ 读取失败：${data.message || ''}</div>`);
+        return;
+    }
+    const scenarios = data.scenarios || [];
+    if (scenarios.length === 0) {
+        const body = `<div class="save-empty">服务器上暂无可用剧本<br>可上传本地 .wqs 文件</div>
+            <div class="form-actions" style="margin-top:12px">
+                <button id="modal-upload-scenario" class="btn gold">📤 上传本地剧本</button>
+                <button id="modal-cancel-scenario" class="btn">取消</button>
+            </div>`;
+        openModal('📜 选剧本', body);
+        document.getElementById('modal-cancel-scenario').addEventListener('click', closeModal);
+        document.getElementById('modal-upload-scenario').addEventListener('click', () => $('file-scenario').click());
+        return;
+    }
+    // 按剧本名排序
+    scenarios.sort((a, b) => (a.scenario_name || a.filename || '').localeCompare(
+        b.scenario_name || b.filename || '', 'zh'));
+    const currentId = (state.scenario && state.scenario.scenario_id) || '';
+    const itemsHtml = scenarios.map(s => {
+        const isCurrent = currentId && s.scenario_id && s.scenario_id === currentId;
+        const desc = s.description ? `<span class="save-sub">${s.description}</span>` : '';
+        return `
+        <div class="save-item ${isCurrent ? 'save-item-current' : ''}" data-filename="${s.filename}">
+            <div class="save-meta">
+                <span class="save-name">${s.scenario_name || s.filename}${isCurrent ? '  ✓当前' : ''}</span>
+                <span class="save-sub">${s.scenario_id || '?'} · ${s.map_cells}格 · ${s.unit_count}单位 · ${formatBytes(s.size_bytes || 0)}</span>
+                ${desc}
+            </div>
+            <button class="save-load-btn" ${isCurrent ? 'disabled' : ''}>${isCurrent ? '当前' : '读取'}</button>
+        </div>`;
+    }).join('');
+    const body = `<div class="save-list">${itemsHtml}</div>
+        <div class="form-actions" style="margin-top:12px">
+            <button id="modal-upload-scenario" class="btn">📤 上传本地剧本</button>
+            <button id="modal-cancel-scenario" class="btn">取消</button>
+        </div>
+        <div id="modal-status" class="modal-status"></div>`;
+    openModal('📜 选剧本', body);
+    document.getElementById('modal-cancel-scenario').addEventListener('click', closeModal);
+    document.getElementById('modal-upload-scenario').addEventListener('click', () => $('file-scenario').click());
+    // 绑定每个剧本项的加载按钮
+    document.querySelectorAll('.save-item').forEach(item => {
+        const filename = item.dataset.filename;
+        const btn = item.querySelector('.save-load-btn');
+        if (btn.disabled) return;
+        const doLoad = async () => {
+            btn.disabled = true;
+            btn.textContent = '加载中…';
+            setModalStatus(`正在加载剧本：${filename} ……`, true);
+            const res = await apiSwitchScenario(filename);
+            if (res.success) {
+                if (res.state) { state = res.state; lastStateJson = JSON.stringify(res.state); }
+                clearLocalSelection();
+                updateUI();
+                dirty = true;
+                centerMap();
+                setModalStatus(`✔ 已加载剧本：${filename}`, true);
+                setTimeout(closeModal, 800);
+            } else {
+                btn.disabled = false;
+                btn.textContent = '读取';
+                setModalStatus(`✗ ${res.message || '加载失败'}`, false);
+            }
+        };
+        btn.addEventListener('click', doLoad);
+        item.addEventListener('click', (e) => {
+            if (e.target !== btn) doLoad();
+        });
+    });
 }
 
 $('file-scenario').addEventListener('change', async (e) => {
@@ -1048,9 +1136,9 @@ $('file-scenario').addEventListener('change', async (e) => {
     try {
         const text = await file.text();
         const scenario = JSON.parse(text);
-        const res = await postAction('/api/upload-scenario', { 
+        const res = await postAction('/api/upload-scenario', {
             filename: file.name,
-            scenario: scenario 
+            scenario: scenario
         });
         if (res.success) {
             if (res.state) { state = res.state; lastStateJson = JSON.stringify(res.state); }
@@ -1058,11 +1146,12 @@ $('file-scenario').addEventListener('change', async (e) => {
             updateUI();
             dirty = true;
             centerMap();
+            closeModal();
         } else {
-            alert('读取剧本失败: ' + (res.message || ''));
+            setModalStatus(`✗ ${res.message || '读取剧本失败'}`, false);
         }
     } catch (err) {
-        alert('读取剧本文件失败: ' + err.message);
+        setModalStatus(`✗ 读取剧本文件失败：${err.message}`, false);
     }
     e.target.value = '';
 });
