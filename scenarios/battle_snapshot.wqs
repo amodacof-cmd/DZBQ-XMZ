@@ -1,0 +1,351 @@
+{
+  "meta": {
+    "file_type": "wqs_legacy",
+    "format_version": "1.1",
+    "engine_version": "1.0.0",
+    "scenario_name": "围攻城市测试战局 (Hook增强版)",
+    "description": "红方两路围攻蓝方城市守军，含钩子系统演示（暴雪天气+兵损限制+战报记录）",
+    "initial_orientation": "HORIZONTAL"
+  },
+  "terrain_registry": {
+    "0": {
+      "name": "平原",
+      "move_cost": 1.0,
+      "def_bonus": 0.0
+    },
+    "1": {
+      "name": "山地",
+      "move_cost": 2.0,
+      "def_bonus": 2.0
+    },
+    "2": {
+      "name": "城市",
+      "move_cost": 1.0,
+      "def_bonus": 3.0
+    },
+    "3": {
+      "name": "补给线",
+      "move_cost": 0.5,
+      "def_bonus": 0.0
+    }
+  },
+  "map_data": {
+    "0,0": 0,
+    "1,0": 0,
+    "2,0": 1,
+    "3,0": 0,
+    "4,0": 0,
+    "0,1": 0,
+    "1,1": 3,
+    "2,1": 0,
+    "3,1": 3,
+    "4,1": 0,
+    "0,2": 1,
+    "1,2": 0,
+    "2,2": 2,
+    "3,2": 0,
+    "4,2": 1,
+    "0,3": 0,
+    "1,3": 3,
+    "2,3": 0,
+    "3,3": 3,
+    "4,3": 0,
+    "0,4": 0,
+    "1,4": 0,
+    "2,4": 1,
+    "3,4": 0,
+    "4,4": 0
+  },
+  "units": [
+    {
+      "unit_id": "red_a",
+      "name": "红方突击队A",
+      "team": "RED",
+      "q": 2,
+      "r": 1,
+      "steps": 2,
+      "attack": 1,
+      "defense": 3,
+      "movement": 2,
+      "movement_remaining": 0.5,
+      "tags": "{\"role\": \"突击队\"}",
+      "modifiers": []
+    },
+    {
+      "unit_id": "red_b",
+      "name": "红方装甲营B",
+      "team": "RED",
+      "q": 3,
+      "r": 1,
+      "steps": 4,
+      "attack": 3,
+      "defense": 4,
+      "movement": 2,
+      "movement_remaining": 1.5,
+      "tags": "{\"armor\": true}",
+      "modifiers": []
+    },
+    {
+      "unit_id": "blue_x",
+      "name": "蓝方守备团X",
+      "team": "BLUE",
+      "q": 3,
+      "r": 2,
+      "steps": 4,
+      "attack": 2,
+      "defense": 3,
+      "movement": 2,
+      "movement_remaining": 2.0,
+      "tags": "{}",
+      "modifiers": []
+    }
+  ],
+  "crt": {
+    "1:4": {
+      "1": [
+        3,
+        0
+      ],
+      "2": [
+        3,
+        0
+      ],
+      "3": [
+        2,
+        0
+      ],
+      "4": [
+        2,
+        0
+      ],
+      "5": [
+        1,
+        1
+      ],
+      "6": [
+        1,
+        1
+      ]
+    },
+    "1:3": {
+      "1": [
+        3,
+        0
+      ],
+      "2": [
+        2,
+        0
+      ],
+      "3": [
+        2,
+        0
+      ],
+      "4": [
+        1,
+        1
+      ],
+      "5": [
+        1,
+        1
+      ],
+      "6": [
+        0,
+        1
+      ]
+    },
+    "1:2": {
+      "1": [
+        2,
+        0
+      ],
+      "2": [
+        2,
+        0
+      ],
+      "3": [
+        1,
+        1
+      ],
+      "4": [
+        1,
+        1
+      ],
+      "5": [
+        0,
+        1
+      ],
+      "6": [
+        0,
+        1
+      ]
+    },
+    "1:1": {
+      "1": [
+        2,
+        0
+      ],
+      "2": [
+        1,
+        1
+      ],
+      "3": [
+        1,
+        1
+      ],
+      "4": [
+        0,
+        1
+      ],
+      "5": [
+        0,
+        1
+      ],
+      "6": [
+        0,
+        2
+      ]
+    },
+    "2:1": {
+      "1": [
+        1,
+        1
+      ],
+      "2": [
+        1,
+        1
+      ],
+      "3": [
+        0,
+        1
+      ],
+      "4": [
+        0,
+        1
+      ],
+      "5": [
+        0,
+        2
+      ],
+      "6": [
+        0,
+        2
+      ]
+    },
+    "3:1": {
+      "1": [
+        1,
+        1
+      ],
+      "2": [
+        0,
+        1
+      ],
+      "3": [
+        0,
+        2
+      ],
+      "4": [
+        0,
+        2
+      ],
+      "5": [
+        0,
+        2
+      ],
+      "6": [
+        0,
+        3
+      ]
+    },
+    "4:1": {
+      "1": [
+        0,
+        2
+      ],
+      "2": [
+        0,
+        2
+      ],
+      "3": [
+        0,
+        2
+      ],
+      "4": [
+        0,
+        3
+      ],
+      "5": [
+        0,
+        3
+      ],
+      "6": [
+        0,
+        3
+      ]
+    },
+    "5:1": {
+      "1": [
+        0,
+        2
+      ],
+      "2": [
+        0,
+        3
+      ],
+      "3": [
+        0,
+        3
+      ],
+      "4": [
+        0,
+        3
+      ],
+      "5": [
+        0,
+        4
+      ],
+      "6": [
+        0,
+        4
+      ]
+    }
+  },
+  "game_state": {
+    "turn_number": 1,
+    "current_team": "RED",
+    "current_phase": "TURN_END",
+    "winner": null,
+    "stacking_limit": 1,
+    "orientation": "HORIZONTAL",
+    "game_rules": {
+      "enable_zoc": true,
+      "enable_weather": false,
+      "fog_of_war": false
+    }
+  },
+  "victory_conditions": [
+    {
+      "condition_type": "occupy_hex",
+      "beneficiary": "RED",
+      "target_hexes": [
+        [
+          2,
+          2
+        ]
+      ],
+      "description": "红方占领中央城市即获胜"
+    },
+    {
+      "condition_type": "eliminate_all",
+      "beneficiary": "RED",
+      "target_hexes": [],
+      "description": "消灭所有蓝方单位即获胜"
+    },
+    {
+      "condition_type": "eliminate_all",
+      "beneficiary": "BLUE",
+      "target_hexes": [],
+      "description": "消灭所有红方单位即获胜"
+    }
+  ]
+}

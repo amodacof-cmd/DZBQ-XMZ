@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WQS 初设编辑器 · 电子兵棋</title>
+    <link rel="stylesheet" href="/editor.css">
+</head>
+<body>
+    <!-- ── 顶栏 ────────────────────────────────────────────── -->
+    <header id="editor-topbar">
+        <div class="topbar-left">
+            <div class="logo">◆</div>
+            <span class="topbar-title">初设编辑器</span>
+            <span class="breadcrumb" id="bc-filename">未加载初设</span>
+        </div>
+        <div class="topbar-right">
+            <span class="status-pill" id="status-pill">
+                <span class="status-dot"></span>
+                <span id="status-text">就绪</span>
+            </span>
+            <button class="btn btn-ghost" id="btn-import">📂 导入 .wqs</button>
+            <button class="btn btn-gold" id="btn-save" disabled>💾 保存初设</button>
+        </div>
+    </header>
+
+    <!-- ── 主体：侧边栏 + 工作区 ────────────────────────────── -->
+    <div id="editor-body">
+        <!-- 侧边栏：6 模块导航 -->
+        <nav id="editor-sidebar">
+            <div class="nav-group">
+                <div class="nav-item" data-module="meta">
+                    <span class="nav-icon">📄</span><span>剧本信息</span>
+                </div>
+                <div class="nav-item" data-module="terrain">
+                    <span class="nav-icon">⛰</span><span>地形注册表</span>
+                </div>
+                <div class="nav-item active" data-module="map">
+                    <span class="nav-icon">⬡</span><span>地图编辑</span>
+                </div>
+                <div class="nav-item" data-module="units">
+                    <span class="nav-icon">♟</span><span>初始单位</span>
+                </div>
+                <div class="nav-item" data-module="crt">
+                    <span class="nav-icon">⚔</span><span>战斗结果表</span>
+                </div>
+                <div class="nav-item" data-module="victory">
+                    <span class="nav-icon">⚑</span><span>胜利条件</span>
+                </div>
+            </div>
+            <div class="sidebar-spacer"></div>
+            <div class="sidebar-footer">
+                <button class="btn btn-ghost btn-sm" id="btn-validate">✔ 校验</button>
+                <button class="btn btn-ghost btn-sm" id="btn-export">⬇ 导出 JSON</button>
+            </div>
+        </nav>
+
+        <!-- 主工作区：根据模块切换 -->
+        <main id="editor-main">
+            <!-- 地图编辑模块 -->
+            <section class="module-panel active" id="panel-map">
+                <div class="panel-header">
+                    <div>
+                        <h2>地图编辑</h2>
+                        <p class="panel-sub" id="map-subtitle">无限地图 · 稀疏地形 · 点击虚空格分配地形</p>
+                    </div>
+                    <div class="panel-tools">
+                        <button class="tool-btn" id="btn-center" title="居中">⊙</button>
+                        <button class="tool-btn" id="btn-clear-sel" title="清除选中">✕</button>
+                    </div>
+                </div>
+                <div class="map-layout">
+                    <!-- 地图画布 -->
+                    <div class="map-canvas-wrap">
+                        <canvas id="map-canvas"></canvas>
+                        <div class="map-coord-badge" id="map-coord">光标: —</div>
+                        <div class="map-hint">点击虚空格分配地形 · 中键拖拽平移 · 滚轮缩放</div>
+                    </div>
+                    <!-- 检查器 -->
+                    <aside class="map-inspector">
+                        <!-- 全局堆叠快捷控件（与剧本信息同步） -->
+                        <div class="global-stacking" id="global-stacking">
+                            <label class="stack-label">全局堆叠上限</label>
+                            <div class="stack-control">
+                                <button class="stack-btn" id="stack-dec">−</button>
+                                <input type="number" id="stack-input" min="1" max="9" value="1" class="stack-input">
+                                <button class="stack-btn" id="stack-inc">+</button>
+                            </div>
+                            <div class="stack-hint" id="stack-hint">每格最多堆叠 1 个单位</div>
+                        </div>
+                        <h3>地形画笔</h3>
+                        <div class="brush-grid" id="brush-grid"></div>
+                        <h3 style="margin-top:16px">选中格子</h3>
+                        <div class="info-card" id="hex-info">
+                            <div class="info-empty">点击地图选择格子</div>
+                        </div>
+                    </aside>
+                </div>
+            </section>
+
+            <!-- 剧本信息模块 -->
+            <section class="module-panel" id="panel-meta">
+                <div class="panel-header"><h2>剧本信息</h2></div>
+                <div class="form-wrap" id="meta-form"></div>
+            </section>
+
+            <!-- 地形注册表模块 -->
+            <section class="module-panel" id="panel-terrain">
+                <div class="panel-header">
+                    <div><h2>地形注册表</h2><p class="panel-sub">定义地图可用地形及其移动消耗/防御加成</p></div>
+                    <button class="btn btn-ghost btn-sm" id="btn-add-terrain">+ 新增地形</button>
+                </div>
+                <div class="terrain-grid" id="terrain-grid"></div>
+            </section>
+
+            <!-- 初始单位模块 -->
+            <section class="module-panel" id="panel-units">
+                <div class="panel-header">
+                    <div><h2>初始单位</h2><p class="panel-sub">定义开局双方单位模板（不含运行态字段）</p></div>
+                    <button class="btn btn-ghost btn-sm" id="btn-add-unit">+ 新增单位</button>
+                </div>
+                <div class="table-wrap">
+                    <table class="data-table" id="units-table"></table>
+                </div>
+            </section>
+
+            <!-- CRT 模块 -->
+            <section class="module-panel" id="panel-crt">
+                <div class="panel-header">
+                    <div><h2>战斗结果表 (CRT)</h2><p class="panel-sub">攻守比 → 骰子点数 → [攻方损失, 守方损失]</p></div>
+                    <button class="btn btn-ghost btn-sm" id="btn-add-ratio">+ 新增档位</button>
+                </div>
+                <div class="table-wrap" id="crt-wrap"></div>
+            </section>
+
+            <!-- 胜利条件模块 -->
+            <section class="module-panel" id="panel-victory">
+                <div class="panel-header">
+                    <div><h2>胜利条件</h2><p class="panel-sub">定义各方获胜条件</p></div>
+                    <button class="btn btn-ghost btn-sm" id="btn-add-vc">+ 新增条件</button>
+                </div>
+                <div class="vc-list" id="vc-list"></div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ── 模态框（导入初设） ──────────────────────────────── -->
+    <div class="modal-overlay" id="modal-overlay" style="display:none">
+        <div class="modal-card">
+            <div class="modal-head">
+                <span class="modal-title" id="modal-title">导入初设</span>
+                <button class="modal-close" id="modal-close">✕</button>
+            </div>
+            <div class="modal-body" id="modal-body"></div>
+        </div>
+    </div>
+    <!-- 本地文件选择器 -->
+    <input type="file" id="file-import" accept=".wqs" style="display:none">
+
+    <script src="/editor.js"></script>
+</body>
+</html>
