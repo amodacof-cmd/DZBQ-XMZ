@@ -720,11 +720,14 @@ async function onClick(hex) {
             const def = state.units.find(x => x.unit_id === grp.defenderId);
             if (def) {
                 // 过滤出与目标相邻的己方单位，并按需加入/移出
+                // 必须用六边形邻居表（DIRS_EVEN/DIRS_ODD），不可用矩形 |dq|,|dr| 简化判断 ——
+                // 后者在偶数/奇数列下会误判 (1,4)/(3,4) 等格为相邻（与 engine hex_distance 不一致）。
                 let toggledUnit = null;
+                const defDirs = (def.q & 1) ? DIRS_ODD : DIRS_EVEN;
                 for (const u of ownHere) {
-                    const dx = Math.abs(u.q - def.q);
-                    const dy = Math.abs(u.r - def.r);
-                    const adj = (dx === 1 && dy === 0) || (dx === 0 && dy === 1) || (dx === 1 && dy === 1);
+                    const adj = defDirs.some(
+                        ([dc, dr]) => (def.q + dc) === u.q && (def.r + dr) === u.r
+                    );
                     if (adj && !grp.attackerIds.includes(u.unit_id)) {
                         // 检查该单位是否已在其他组中
                         let inOther = false;
