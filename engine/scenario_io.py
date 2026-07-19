@@ -39,8 +39,10 @@ if sys.platform == "win32" and hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8")
 
-# 底层基础类型（无外部依赖）
-from engine.core_types import TerrainRegistry, HexMap, Unit, Orientation, _parse_hex_key
+# 底层基础类型（无外部依赖；Team 用于 unit_from_template_dict 的 Team(...) 转换）
+from engine.core_types import (
+    Team, TerrainRegistry, HexMap, Unit, Orientation, _parse_hex_key,
+)
 # 战斗核心模块（仅依赖 core_types）
 from engine.combat import GameState, VictoryCondition, CRTData
 
@@ -126,7 +128,6 @@ def unit_to_template_dict(unit: Unit) -> Dict[str, Any]:
         unit_id, name, team, q(初始坐标), r(初始坐标),
         steps(初始兵力), attack, defense, movement, initial_tags
     """
-    import json as _json
     return {
         "unit_id": unit.unit_id,
         "name": unit.name,
@@ -138,14 +139,13 @@ def unit_to_template_dict(unit: Unit) -> Dict[str, Any]:
         "defense": unit.defense,
         "movement": unit.movement,
         # 初设标签 —— 单位的固有属性标签（如兵种类型、装甲标记）
-        "initial_tags": _json.dumps(unit.tags, ensure_ascii=False)
+        "initial_tags": json.dumps(unit.tags, ensure_ascii=False)
                         if unit.tags else "{}",
     }
 
 
 def unit_from_template_dict(data: Dict[str, Any]) -> Unit:
     """从初设模板重建单位 —— movement_remaining 自动派生为 movement。"""
-    import json as _json
     unit = Unit(
         unit_id=data["unit_id"],
         name=data["name"],
@@ -162,8 +162,8 @@ def unit_from_template_dict(data: Dict[str, Any]) -> Unit:
     # 恢复初始标签
     tags_raw = data.get("initial_tags", "{}")
     try:
-        unit.tags = _json.loads(tags_raw) if isinstance(tags_raw, str) else (tags_raw or {})
-    except (_json.JSONDecodeError, TypeError):
+        unit.tags = json.loads(tags_raw) if isinstance(tags_raw, str) else (tags_raw or {})
+    except (json.JSONDecodeError, TypeError):
         unit.tags = {}
     return unit
 
@@ -177,7 +177,6 @@ def unit_to_runtime_dict(unit: Unit) -> Dict[str, Any]:
 
     静态属性（name/team/attack/defense/movement）从初设模板获取，不在存档重复。
     """
-    import json as _json
     return {
         "unit_id": unit.unit_id,
         "q": unit.q,
@@ -185,7 +184,7 @@ def unit_to_runtime_dict(unit: Unit) -> Dict[str, Any]:
         "steps": unit.steps,
         "movement_remaining": unit.movement_remaining,
         # 运行时标签 —— 战斗中可能动态变化（如 supply_linked 被切断）
-        "tags": _json.dumps(unit.tags, ensure_ascii=False)
+        "tags": json.dumps(unit.tags, ensure_ascii=False)
                 if unit.tags else "{}",
         # 修正器仅保存描述标签（callable 无法跨进程复原）
         "modifiers": [
@@ -205,7 +204,6 @@ def apply_runtime_to_unit(unit: Unit, runtime: Dict[str, Any]) -> Unit:
     覆盖字段: q, r, steps, movement_remaining, tags, modifiers(仅标签)
     保留字段: unit_id, name, team, attack, defense, movement（来自初设）
     """
-    import json as _json
     unit.q = runtime["q"]
     unit.r = runtime["r"]
     unit.steps = runtime["steps"]
@@ -215,8 +213,8 @@ def apply_runtime_to_unit(unit: Unit, runtime: Dict[str, Any]) -> Unit:
     # 覆盖运行时标签
     tags_raw = runtime.get("tags", "{}")
     try:
-        unit.tags = _json.loads(tags_raw) if isinstance(tags_raw, str) else (tags_raw or {})
-    except (_json.JSONDecodeError, TypeError):
+        unit.tags = json.loads(tags_raw) if isinstance(tags_raw, str) else (tags_raw or {})
+    except (json.JSONDecodeError, TypeError):
         unit.tags = {}
     # 恢复修正器标签（callable 型需脚本重新注册，此处仅占位）
     unit.modifiers = []
@@ -227,8 +225,7 @@ def apply_runtime_to_unit(unit: Unit, runtime: Dict[str, Any]) -> Unit:
     return unit
 
 
-# 迟到导入 —— 避免 core_types 循环依赖（此处 Team 仅用于类型转换）
-from engine.core_types import Team
+# （Team 已在文件顶部一次性导入，无需迟到导入；core_types 是叶子模块，无循环依赖）
 
 
 # ============================================================================

@@ -158,6 +158,10 @@ class GameSession:
                 "movement": u.movement, "movement_remaining": u.movement_remaining,
                 "is_alive": u.is_alive, "tags": dict(u.tags),
             })
+        # 战争迷雾半实现 —— 仅遮蔽敌方单位的敏感数值字段
+        # （真正的视野计算属核心引擎职责，需走 goutong.md；此处只做信息过滤）
+        if bool(gs.game_rules.get("fog_of_war", False)):
+            units_data = self._mask_enemy_units(units_data, gs.current_team.value)
         logs_snapshot = list(self.log)
         self.log.clear()
         return {
@@ -172,11 +176,47 @@ class GameSession:
                 "winner": gs.winner.value if gs.winner else None,
                 "orientation": gs.orientation.value,
                 "stacking_limit": gs.stacking_limit,
+                "game_rules": dict(gs.game_rules),
             },
             "map": map_cells,
             "units": units_data,
             "logs": logs_snapshot,
         }
+
+    @staticmethod
+    def _mask_enemy_units(units_data: List[Dict[str, Any]],
+                          current_team: str) -> List[Dict[str, Any]]:
+        """
+        战争迷雾信息遮蔽 —— 对非当前阵营单位的敏感数值字段置 None。
+
+        保留: unit_id / name / team / q / r / is_alive
+        遮蔽: steps / attack / defense / movement / movement_remaining / tags
+
+        设计说明:
+          ● 这是 fog_of_war 的「半实现」——只做已暴露单位的属性遮蔽。
+          ● 真正的视野计算（哪些格子被己方单位看到、未看到的单位完全隐藏）
+            涉及六角格距离 + 单位视野半径，属核心引擎职责，需走 goutong.md。
+          ● 前端检测到 steps === null 时，渲染 '?' 替代兵力数字。
+        """
+        masked: List[Dict[str, Any]] = []
+        for u in units_data:
+            if u.get("team") == current_team:
+                masked.append(u)
+                continue
+            masked.append({
+                "unit_id": u["unit_id"],
+                "name": u["name"],
+                "team": u["team"],
+                "q": u["q"], "r": u["r"],
+                "is_alive": u["is_alive"],
+                "steps": None,
+                "attack": None,
+                "defense": None,
+                "movement": None,
+                "movement_remaining": None,
+                "tags": None,
+            })
+        return masked
 
     # ---------- Move ----------
 

@@ -1018,11 +1018,13 @@ $('file-import').addEventListener('change', async (e) => {
             return;
         }
         scenario = data;
-        
-        // 重置 UI 状态
-        currentFileName = file.name;
-        $('bc-filename').textContent = currentFileName;
-        isDirty = false;
+
+        // 重置 UI 状态（注意：使用顶部声明的全局 filename / dirty，
+        //   不要误用 currentFileName / isDirty —— 那会是隐式 window 全局，
+        //   导致后续 saveScenario 仍按旧 filename 保存）
+        filename = file.name;
+        $('bc-filename').textContent = 'scenarios / ' + filename;
+        dirty = false;
         $('btn-save').disabled = true;
         setStatus('已加载本地初设: ' + file.name, 'success');
         

@@ -500,7 +500,7 @@ function renderChip(unit, cx, cy, alpha) {
     ctx.stroke();
     ctx.shadowColor = 'transparent';
 
-    // 兵力徽章（顶部居中）
+    // 兵力徽章（顶部居中）—— fog_of_war 遮蔽时显示 '?'
     const bR = 7 * scale, bY = -hh - bR - 2 * scale;
     ctx.fillStyle = unit.team === 'RED' ? '#6b1a1a' : '#1a3a6b';
     ctx.beginPath(); ctx.arc(0, bY, bR, 0, Math.PI * 2); ctx.fill();
@@ -509,7 +509,7 @@ function renderChip(unit, cx, cy, alpha) {
     ctx.fillStyle = '#fff';
     ctx.font = `bold ${Math.max(8, 9 * scale)}px monospace`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(String(unit.steps), 0, bY);
+    ctx.fillText(unit.steps == null ? '?' : String(unit.steps), 0, bY);
 
     // 名称（芯片内顶部）
     const sn = unit.name.length > 5 ? unit.name.slice(0, 5) : unit.name;
@@ -518,17 +518,23 @@ function renderChip(unit, cx, cy, alpha) {
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
     ctx.fillText(sn, 0, -hh + 3 * scale);
 
-    // 攻防移（芯片内底部）
+    // 攻防移（芯片内底部）—— fog_of_war 遮蔽时显示 '?' 替代数值
+    const atkStr = unit.attack == null ? '?' : unit.attack;
+    const defStr = unit.defense == null ? '?' : unit.defense;
+    const movStr = unit.movement == null ? '?' : unit.movement;
     ctx.fillStyle = '#ccc';
     ctx.font = `${Math.max(7, 9 * scale)}px monospace`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
-    ctx.fillText(`${unit.attack}|${unit.defense}|${unit.movement}`, 0, hh - 3 * scale);
+    ctx.fillText(`${atkStr}|${defStr}|${movStr}`, 0, hh - 3 * scale);
 
-    // 机动余量（芯片下方）
+    // 机动余量（芯片下方）—— fog_of_war 遮蔽时显示 '?'
+    const mrStr = unit.movement_remaining == null
+        ? '?'
+        : unit.movement_remaining.toFixed(0);
     ctx.fillStyle = 'rgba(255,255,255,0.35)';
     ctx.font = `${Math.max(6, 7 * scale)}px sans-serif`;
     ctx.textBaseline = 'top';
-    ctx.fillText(`机动:${unit.movement_remaining.toFixed(0)}`, 0, hh + 3 * scale);
+    ctx.fillText(`机动:${mrStr}`, 0, hh + 3 * scale);
 
     // ★ 进攻组编号徽章（左侧，圆形数字）
     if (groupNum > 0 && (isAttacker || isDefender)) {
